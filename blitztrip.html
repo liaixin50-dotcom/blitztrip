@@ -1,0 +1,2521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BlitzTrip — AI-Powered Travel Planner</title>
+<style>
+/* ===== CSS RESET & BASE ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  /* Colors - Apple Design System */
+  --primary: #0066cc;
+  --primary-focus: #0071e3;
+  --primary-on-dark: #2997ff;
+  --ink: #1d1d1f;
+  --body: #1d1d1f;
+  --body-on-dark: #ffffff;
+  --body-muted: #cccccc;
+  --ink-muted-80: #333333;
+  --ink-muted-48: #7a7a7a;
+  --divider-soft: #f0f0f0;
+  --hairline: #e0e0e0;
+  --canvas: #ffffff;
+  --canvas-parchment: #f5f5f7;
+  --surface-pearl: #fafafc;
+  --surface-tile-1: #272729;
+  --surface-tile-2: #2a2a2c;
+  --surface-tile-3: #252527;
+  --surface-black: #000000;
+  --surface-chip-translucent: #d2d2d7;
+  --on-primary: #ffffff;
+  --on-dark: #ffffff;
+  --success: #34c759;
+  --warning: #ff9500;
+  --danger: #ff3b30;
+  --live-event: #ff6b35;
+
+  /* Typography */
+  --font-display: "SF Pro Display", "Inter", system-ui, -apple-system, sans-serif;
+  --font-text: "SF Pro Text", "Inter", system-ui, -apple-system, sans-serif;
+
+  /* Spacing */
+  --spacing-xxs: 4px;
+  --spacing-xs: 8px;
+  --spacing-sm: 12px;
+  --spacing-md: 17px;
+  --spacing-lg: 24px;
+  --spacing-xl: 32px;
+  --spacing-xxl: 48px;
+  --spacing-section: 80px;
+
+  /* Radius */
+  --radius-none: 0px;
+  --radius-xs: 5px;
+  --radius-sm: 8px;
+  --radius-md: 11px;
+  --radius-lg: 18px;
+  --radius-pill: 9999px;
+  --radius-full: 9999px;
+
+  /* Product shadow */
+  --product-shadow: rgba(0, 0, 0, 0.22) 3px 5px 30px 0;
+}
+
+html { font-size: 17px; -webkit-font-smoothing: antialiased; }
+
+body {
+  font-family: var(--font-text);
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.47;
+  letter-spacing: -0.374px;
+  color: var(--ink);
+  background: var(--canvas);
+  min-height: 100vh;
+}
+
+/* ===== GLOBAL NAV ===== */
+.global-nav {
+  background: var(--surface-black);
+  color: var(--on-dark);
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-text);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: -0.12px;
+  padding: 0 var(--spacing-lg);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.global-nav .logo { font-weight: 600; font-size: 14px; letter-spacing: -0.28px; }
+.global-nav .logo span { color: var(--primary); }
+
+/* ===== SUB NAV ===== */
+.sub-nav {
+  background: rgba(245, 245, 247, 0.8);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--spacing-lg);
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: 0.231px;
+  position: sticky;
+  top: 44px;
+  z-index: 99;
+  border-bottom: 1px solid rgba(0,0,0,0.08);
+}
+
+/* ===== MAIN CONTENT ===== */
+.main-content {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: var(--spacing-section) var(--spacing-lg);
+}
+
+/* ===== HERO TILE ===== */
+.hero-tile {
+  text-align: center;
+  padding: var(--spacing-section) var(--spacing-lg);
+}
+.hero-tile h1 {
+  font-family: var(--font-display);
+  font-size: 56px;
+  font-weight: 600;
+  line-height: 1.07;
+  letter-spacing: -0.28px;
+  color: var(--ink);
+}
+.hero-tile .tagline {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 400;
+  line-height: 1.14;
+  letter-spacing: 0.196px;
+  color: var(--ink-muted-80);
+  margin-top: var(--spacing-md);
+}
+
+/* ===== PROGRESS BAR ===== */
+.progress-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  margin: var(--spacing-xxl) 0;
+  padding: 0 var(--spacing-lg);
+}
+.progress-step {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+.progress-dot {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-full);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 600;
+  transition: all 0.3s ease;
+  background: var(--hairline);
+  color: var(--ink-muted-48);
+}
+.progress-dot.active { background: var(--primary); color: var(--on-primary); }
+.progress-dot.done { background: var(--success); color: var(--on-primary); }
+.progress-line {
+  width: 40px;
+  height: 2px;
+  background: var(--hairline);
+  margin: 0 var(--spacing-xs);
+  transition: background 0.3s ease;
+}
+.progress-line.done { background: var(--primary); }
+.progress-label {
+  font-size: 12px;
+  color: var(--ink-muted-48);
+  margin-top: var(--spacing-xxs);
+  text-align: center;
+  font-weight: 400;
+}
+.progress-label.active { color: var(--primary); font-weight: 600; }
+
+/* ===== FORM STEPS ===== */
+.form-step {
+  display: none;
+  animation: fadeSlideIn 0.4s ease;
+}
+.form-step.active { display: block; }
+
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.step-title {
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.47;
+  letter-spacing: -0.374px;
+  margin-bottom: var(--spacing-xs);
+}
+.step-subtitle {
+  font-size: 17px;
+  color: var(--ink-muted-48);
+  margin-bottom: var(--spacing-xl);
+}
+
+/* ===== DATE PICKER ===== */
+.date-picker-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-lg);
+  margin-bottom: var(--spacing-lg);
+}
+.date-field label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: var(--spacing-xs);
+  color: var(--ink-muted-80);
+}
+.date-field input {
+  width: 100%;
+  padding: 12px 20px;
+  border: 1px solid rgba(0,0,0,0.08);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-text);
+  font-size: 17px;
+  color: var(--ink);
+  background: var(--canvas);
+  height: 44px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.date-field input:focus { border-color: var(--primary-focus); outline: 2px solid var(--primary-focus); outline-offset: 2px; }
+.travelers-select {
+  margin-bottom: var(--spacing-lg);
+}
+.travelers-select label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: var(--spacing-xs);
+  color: var(--ink-muted-80);
+}
+.travelers-select select {
+  width: 100%;
+  padding: 12px 20px;
+  border: 1px solid rgba(0,0,0,0.08);
+  border-radius: var(--radius-pill);
+  font-size: 17px;
+  background: var(--canvas);
+  height: 44px;
+  outline: none;
+}
+.duration-display {
+  text-align: center;
+  font-size: 21px;
+  font-weight: 600;
+  margin: var(--spacing-lg) 0;
+  color: var(--primary);
+  padding: var(--spacing-md);
+  background: var(--canvas-parchment);
+  border-radius: var(--radius-lg);
+}
+
+/* ===== SEARCH & CHIPS ===== */
+.search-input-wrap {
+  position: relative;
+  margin-bottom: var(--spacing-lg);
+}
+.search-input-wrap input {
+  width: 100%;
+  padding: 12px 20px;
+  border: 1px solid rgba(0,0,0,0.08);
+  border-radius: var(--radius-pill);
+  font-size: 17px;
+  height: 44px;
+  outline: none;
+  background: var(--canvas);
+}
+.search-input-wrap input:focus { border-color: var(--primary-focus); outline: 2px solid var(--primary-focus); outline-offset: 2px; }
+.destination-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-lg);
+}
+.dest-chip {
+  padding: 12px 16px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-pill);
+  background: var(--canvas);
+  cursor: pointer;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 400;
+  transition: all 0.2s;
+  color: var(--ink);
+}
+.dest-chip:hover { border-color: var(--primary); }
+.dest-chip.selected {
+  background: var(--primary);
+  color: var(--on-primary);
+  border-color: var(--primary);
+}
+.dest-chip .emoji { font-size: 24px; display: block; margin-bottom: 4px; }
+.selected-destination {
+  text-align: center;
+  font-size: 21px;
+  font-weight: 600;
+  margin-top: var(--spacing-md);
+  color: var(--primary);
+}
+
+/* ===== PREFERENCE TAGS ===== */
+.interest-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-lg);
+}
+.interest-tag {
+  padding: 12px 20px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  font-size: 14px;
+  transition: all 0.2s;
+  background: var(--canvas);
+  user-select: none;
+}
+.interest-tag:hover { border-color: var(--primary); }
+.interest-tag.selected {
+  background: var(--primary);
+  color: var(--on-primary);
+  border-color: var(--primary);
+}
+.select-group {
+  margin-bottom: var(--spacing-lg);
+}
+.select-group label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: var(--spacing-xs);
+  color: var(--ink-muted-80);
+}
+.select-group select {
+  width: 100%;
+  padding: 12px 20px;
+  border: 1px solid rgba(0,0,0,0.08);
+  border-radius: var(--radius-pill);
+  font-size: 17px;
+  height: 44px;
+  outline: none;
+  background: var(--canvas);
+}
+.select-group select:focus { border-color: var(--primary-focus); outline: 2px solid var(--primary-focus); outline-offset: 2px; }
+
+/* ===== INTENSITY CARDS ===== */
+.intensity-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--spacing-lg);
+  margin-bottom: var(--spacing-lg);
+}
+.intensity-card {
+  padding: var(--spacing-xl) var(--spacing-lg);
+  border: 2px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.2s;
+  background: var(--canvas);
+}
+.intensity-card:hover { border-color: var(--primary); transform: scale(1.02); }
+.intensity-card.selected {
+  border-color: var(--primary);
+  background: rgba(0, 102, 204, 0.04);
+}
+.intensity-card .icon { font-size: 40px; margin-bottom: var(--spacing-sm); }
+.intensity-card .name {
+  font-size: 21px;
+  font-weight: 600;
+  margin-bottom: var(--spacing-xs);
+}
+.intensity-card .count {
+  font-size: 14px;
+  color: var(--ink-muted-48);
+  margin-bottom: var(--spacing-xs);
+}
+.intensity-card .label {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--canvas-parchment);
+}
+
+/* ===== NAVIGATION BUTTONS ===== */
+.step-nav {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--spacing-xxl);
+  gap: var(--spacing-md);
+}
+.btn {
+  padding: 11px 22px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-text);
+  font-size: 17px;
+  font-weight: 400;
+  cursor: pointer;
+  border: none;
+  transition: all 0.2s;
+  outline: none;
+}
+.btn:active { transform: scale(0.95); }
+.btn:focus-visible { outline: 2px solid var(--primary-focus); outline-offset: 2px; }
+.btn-primary {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.btn-primary:hover { background: #0055aa; }
+.btn-secondary {
+  background: transparent;
+  color: var(--primary);
+  border: 1px solid var(--primary);
+}
+.btn-ghost {
+  background: var(--surface-pearl);
+  color: var(--ink-muted-80);
+  border: 1px solid rgba(0,0,0,0.04);
+}
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* ===== ERROR MESSAGE ===== */
+.error-msg {
+  color: var(--danger);
+  font-size: 14px;
+  margin-top: var(--spacing-xs);
+  display: none;
+}
+.error-msg.show { display: block; }
+
+/* ===== LOADING STATE ===== */
+.loading-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(255,255,255,0.95);
+  z-index: 200;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.loading-overlay.active { display: flex; }
+.loading-spinner {
+  width: 48px;
+  height: 48px;
+  border: 4px solid var(--hairline);
+  border-top-color: var(--primary);
+  border-radius: var(--radius-full);
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-text {
+  margin-top: var(--spacing-lg);
+  font-size: 17px;
+  color: var(--ink);
+}
+.loading-sub {
+  margin-top: var(--spacing-xs);
+  font-size: 14px;
+  color: var(--ink-muted-48);
+}
+
+/* ===== RESULTS PAGE ===== */
+.results-page { display: none; }
+.results-page.active { display: block; }
+
+.mission-header {
+  background: var(--surface-tile-1);
+  color: var(--on-dark);
+  text-align: center;
+  padding: var(--spacing-xxl) var(--spacing-lg);
+  text-transform: uppercase;
+  letter-spacing: -0.28px;
+}
+.mission-header h2 {
+  font-family: var(--font-display);
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.summary-row {
+  display: flex;
+  justify-content: center;
+  gap: var(--spacing-xl);
+  padding: var(--spacing-lg);
+  background: var(--canvas-parchment);
+  flex-wrap: wrap;
+  font-size: 14px;
+  color: var(--ink-muted-80);
+}
+.summary-item { text-align: center; }
+.summary-item strong { display: block; font-size: 17px; color: var(--ink); }
+
+/* ===== DAY TABS ===== */
+.day-tabs {
+  display: flex;
+  overflow-x: auto;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-md) var(--spacing-lg);
+  background: var(--canvas);
+  border-bottom: 1px solid var(--hairline);
+  position: sticky;
+  top: 96px;
+  z-index: 50;
+  scrollbar-width: none;
+}
+.day-tabs::-webkit-scrollbar { display: none; }
+.day-tab {
+  padding: 10px 24px;
+  border-radius: var(--radius-pill);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  border: none;
+  background: var(--canvas-parchment);
+  color: var(--ink);
+  transition: all 0.2s;
+}
+.day-tab.active { background: var(--primary); color: var(--on-primary); }
+.day-tab:hover:not(.active) { background: var(--hairline); }
+
+/* ===== TIMELINE ===== */
+.timeline-section {
+  padding: var(--spacing-lg);
+  max-width: 980px;
+  margin: 0 auto;
+}
+.day-section {
+  margin-bottom: var(--spacing-xxl);
+}
+.day-date {
+  font-size: 21px;
+  font-weight: 600;
+  color: var(--ink-muted-48);
+  margin-bottom: var(--spacing-lg);
+  padding-bottom: var(--spacing-sm);
+  border-bottom: 1px solid var(--divider-soft);
+}
+.slot-card {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md);
+  background: var(--canvas);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  margin-bottom: var(--spacing-sm);
+  transition: all 0.15s;
+}
+.slot-card:hover { box-shadow: var(--product-shadow); }
+.slot-card.live-event {
+  border: 2px solid var(--live-event);
+  background: rgba(255, 107, 53, 0.03);
+}
+.slot-time {
+  font-size: 14px;
+  font-weight: 600;
+  min-width: 55px;
+  padding: 4px 10px;
+  background: var(--canvas-parchment);
+  border-radius: var(--radius-pill);
+  text-align: center;
+  color: var(--ink-muted-80);
+}
+.slot-emoji { font-size: 28px; min-width: 40px; text-align: center; }
+.slot-info { flex: 1; min-width: 0; }
+.slot-place {
+  font-weight: 600;
+  font-size: 17px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.slot-meta {
+  font-size: 14px;
+  color: var(--ink-muted-48);
+  margin-top: 2px;
+}
+.slot-cost {
+  font-weight: 600;
+  font-size: 17px;
+  color: var(--primary);
+  white-space: nowrap;
+}
+.slot-tip {
+  font-size: 13px;
+  color: var(--ink-muted-48);
+  margin-top: 4px;
+  font-style: italic;
+}
+.live-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  background: var(--live-event);
+  color: white;
+  border-radius: var(--radius-pill);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  margin-left: var(--spacing-xs);
+}
+.empty-day {
+  text-align: center;
+  padding: var(--spacing-xl);
+  color: var(--ink-muted-48);
+  background: var(--canvas-parchment);
+  border-radius: var(--radius-lg);
+}
+
+/* ===== EVENTS RADAR ===== */
+.events-section {
+  padding: var(--spacing-lg);
+  max-width: 980px;
+  margin: 0 auto;
+}
+.events-section h3 {
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 600;
+  margin-bottom: var(--spacing-lg);
+}
+.event-card {
+  padding: var(--spacing-lg);
+  background: var(--canvas);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  margin-bottom: var(--spacing-md);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-md);
+}
+.event-card .event-name { font-weight: 600; font-size: 17px; }
+.event-card .event-details { font-size: 14px; color: var(--ink-muted-48); }
+.event-card .event-price { font-weight: 600; color: var(--primary); }
+.events-empty {
+  text-align: center;
+  padding: var(--spacing-xl);
+  color: var(--ink-muted-48);
+}
+
+/* ===== BUDGET SUMMARY ===== */
+.budget-section {
+  padding: var(--spacing-lg);
+  max-width: 980px;
+  margin: 0 auto;
+}
+.budget-section h3 {
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 600;
+  margin-bottom: var(--spacing-lg);
+}
+.budget-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-lg);
+}
+.budget-card {
+  padding: var(--spacing-lg);
+  background: var(--canvas);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  text-align: center;
+}
+.budget-card .card-icon { font-size: 28px; margin-bottom: var(--spacing-xs); }
+.budget-card .card-label { font-size: 12px; color: var(--ink-muted-48); text-transform: uppercase; }
+.budget-card .card-amount { font-size: 24px; font-weight: 600; color: var(--ink); margin-top: var(--spacing-xxs); }
+.budget-total {
+  text-align: center;
+  font-size: 34px;
+  font-weight: 600;
+  padding: var(--spacing-lg);
+  background: var(--surface-tile-1);
+  color: var(--on-dark);
+  border-radius: var(--radius-lg);
+}
+.budget-warning {
+  background: var(--danger);
+  color: white;
+  text-align: center;
+  padding: var(--spacing-md);
+  border-radius: var(--radius-lg);
+  margin-top: var(--spacing-md);
+  font-weight: 600;
+}
+
+/* ===== FIXED COSTS SECTION ===== */
+.fixed-costs-section {
+  padding: var(--spacing-lg);
+  max-width: 980px;
+  margin: 0 auto;
+}
+.fixed-costs-card {
+  padding: var(--spacing-xl);
+  background: var(--canvas);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  margin-bottom: var(--spacing-lg);
+}
+.fixed-costs-card h3 {
+  font-size: 21px;
+  font-weight: 600;
+  margin-bottom: var(--spacing-lg);
+}
+.cost-input-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-md);
+}
+.cost-input-row label {
+  min-width: 100px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.cost-input-row input {
+  flex: 1;
+  padding: 10px 16px;
+  border: 1px solid rgba(0,0,0,0.08);
+  border-radius: var(--radius-pill);
+  font-size: 17px;
+  outline: none;
+}
+.cost-input-row .currency-label {
+  font-size: 14px;
+  color: var(--ink-muted-48);
+  min-width: 40px;
+}
+.cost-source-tag {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 600;
+}
+.tag-confirmed { background: var(--success); color: white; }
+.tag-estimate { background: var(--warning); color: white; }
+.tag-fallback { background: var(--ink-muted-48); color: white; }
+
+/* ===== ACTION BAR ===== */
+.action-bar {
+  display: flex;
+  gap: var(--spacing-md);
+  justify-content: center;
+  padding: var(--spacing-lg);
+  background: var(--canvas-parchment);
+  position: sticky;
+  bottom: 0;
+  border-top: 1px solid var(--hairline);
+  flex-wrap: wrap;
+}
+.action-bar .btn { min-width: 140px; }
+
+/* ===== CURRENCY TOGGLE ===== */
+.currency-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  justify-content: center;
+  margin: var(--spacing-md) 0;
+}
+.currency-toggle button {
+  padding: 8px 16px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-pill);
+  background: var(--canvas);
+  cursor: pointer;
+  font-size: 14px;
+}
+.currency-toggle button.active {
+  background: var(--primary);
+  color: var(--on-primary);
+  border-color: var(--primary);
+}
+
+/* ===== TRIP.COM LINK BUTTONS ===== */
+.btn-trip {
+  display: inline-block;
+  padding: 8px 16px;
+  background: var(--primary);
+  color: var(--on-primary);
+  border-radius: var(--radius-pill);
+  font-size: 14px;
+  text-decoration: none;
+  font-weight: 600;
+  margin-top: var(--spacing-xs);
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 834px) {
+  .hero-tile h1 { font-size: 40px; }
+  .intensity-cards { grid-template-columns: 1fr; }
+  .date-picker-group { grid-template-columns: 1fr; }
+  .budget-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 640px) {
+  .hero-tile h1 { font-size: 34px; }
+  .hero-tile .tagline { font-size: 21px; }
+  .step-title { font-size: 28px; }
+  .mission-header h2 { font-size: 28px; }
+  .budget-total { font-size: 24px; }
+  .slot-place { max-width: 180px; }
+  .destination-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 419px) {
+  .hero-tile h1 { font-size: 28px; }
+  .mission-header h2 { font-size: 24px; }
+  .budget-grid { grid-template-columns: 1fr; }
+}
+
+/* ===== PRINT ===== */
+@media print {
+  .global-nav, .sub-nav, .action-bar, .day-tabs, .loading-overlay { display: none !important; }
+  .slot-card { box-shadow: none; border: 1px solid #ccc; }
+  body { background: white; }
+  .mission-header { background: white; color: black; border-bottom: 2px solid black; }
+  .budget-total { background: white; color: black; border: 2px solid black; }
+}
+
+/* ===== UTILITY ===== */
+.text-center { text-align: center; }
+.mt-lg { margin-top: var(--spacing-lg); }
+.mb-lg { margin-bottom: var(--spacing-lg); }
+.hidden { display: none !important; }
+
+/* ===== WEATHER SECTION ===== */
+.weather-section {
+  padding: var(--spacing-lg);
+  max-width: 980px;
+  margin: 0 auto;
+}
+.weather-section h3 {
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 600;
+  margin-bottom: var(--spacing-lg);
+}
+.weather-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-lg);
+}
+.weather-card {
+  text-align: center;
+  padding: var(--spacing-md);
+  background: var(--canvas);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+}
+.weather-date { font-size: 12px; color: var(--ink-muted-48); margin-bottom: 4px; }
+.weather-icon { font-size: 32px; margin: 4px 0; }
+.weather-temp { font-size: 21px; font-weight: 600; }
+.weather-cond { font-size: 14px; color: var(--ink-muted-48); }
+.weather-humidity { font-size: 12px; color: var(--ink-muted-48); margin-top: 4px; }
+
+.activity-suggestions { margin-top: var(--spacing-md); }
+.suggestion-chip {
+  display: inline-block;
+  padding: 8px 16px;
+  margin: 4px 8px 4px 0;
+  background: var(--canvas-parchment);
+  border-radius: var(--radius-pill);
+  font-size: 14px;
+  color: var(--ink-muted-80);
+}
+
+/* ===== REDNOTE SECTION ===== */
+.rednote-section {
+  padding: var(--spacing-lg);
+  max-width: 980px;
+  margin: 0 auto;
+}
+.rednote-section h3 {
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 600;
+  margin-bottom: var(--spacing-xs);
+}
+.rednote-suggestion-card {
+  padding: var(--spacing-md);
+  background: var(--canvas);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  margin-bottom: var(--spacing-sm);
+}
+.suggestion-header { font-size: 17px; font-weight: 600; margin-bottom: 8px; }
+.related-notes { display: flex; flex-direction: column; gap: 4px; }
+.mini-note {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  padding: 4px 8px;
+  background: var(--canvas-parchment);
+  border-radius: var(--radius-sm);
+}
+.mini-note-title { font-weight: 600; }
+.mini-note-meta { color: var(--ink-muted-48); font-size: 12px; }
+
+.rednote-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--spacing-sm);
+}
+.rednote-card {
+  display: flex;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md);
+  background: var(--canvas);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  transition: box-shadow 0.2s;
+}
+.rednote-card:hover { box-shadow: var(--product-shadow); }
+.rednote-rank {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--primary);
+  min-width: 36px;
+  text-align: center;
+  line-height: 1;
+}
+.rednote-card-body { flex: 1; min-width: 0; }
+.rednote-card-title {
+  font-weight: 600;
+  font-size: 15px;
+  margin-bottom: 4px;
+  line-height: 1.3;
+}
+.rednote-card-meta {
+  display: flex;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--ink-muted-48);
+  flex-wrap: wrap;
+}
+.rednote-place-tag {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 2px 8px;
+  background: var(--canvas-parchment);
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  color: var(--primary);
+  font-weight: 600;
+}
+.rednote-link {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--primary);
+  text-decoration: none;
+}
+.rednote-link:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<!-- ===== GLOBAL NAV ===== -->
+<nav class="global-nav">
+  <div class="logo">Blitz<span>Trip</span></div>
+</nav>
+
+<!-- ===== SUB NAV ===== -->
+<div class="sub-nav">
+  <span>Create Your Trip</span>
+</div>
+
+<!-- ===== LOADING OVERLAY ===== -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-spinner"></div>
+  <div class="loading-text" id="loadingText">Generating your itinerary...</div>
+  <div class="loading-sub" id="loadingSub">AI is crafting your perfect trip plan</div>
+</div>
+
+<!-- ===== MAIN CONTENT ===== -->
+<main class="main-content" id="mainContent">
+
+  <!-- HERO -->
+  <div class="hero-tile">
+    <h1>BlitzTrip</h1>
+    <p class="tagline">AI-powered fast travel planner. Minute-by-minute itineraries,<br>local events, and smart budgeting — all in one tap.</p>
+  </div>
+
+  <!-- PROGRESS BAR -->
+  <div class="progress-container" id="progressBar">
+    <div style="text-align:center">
+      <div class="progress-dot active" id="dot1">1</div>
+      <div class="progress-label active" id="label1">Dates</div>
+    </div>
+    <div class="progress-line" id="line1"></div>
+    <div style="text-align:center">
+      <div class="progress-dot" id="dot2">2</div>
+      <div class="progress-label" id="label2">Destination</div>
+    </div>
+    <div class="progress-line" id="line2"></div>
+    <div style="text-align:center">
+      <div class="progress-dot" id="dot3">3</div>
+      <div class="progress-label" id="label3">Preferences</div>
+    </div>
+    <div class="progress-line" id="line3"></div>
+    <div style="text-align:center">
+      <div class="progress-dot" id="dot4">4</div>
+      <div class="progress-label" id="label4">Pace</div>
+    </div>
+  </div>
+
+  <!-- ===== STEP 1: DATES & TRAVELERS ===== -->
+  <div class="form-step active" id="step1">
+    <h2 class="step-title">When are you traveling?</h2>
+    <p class="step-subtitle">Select your travel dates and number of travelers.</p>
+    <div class="date-picker-group">
+      <div class="date-field">
+        <label>Start Date</label>
+        <input type="date" id="startDate">
+      </div>
+      <div class="date-field">
+        <label>End Date</label>
+        <input type="date" id="endDate">
+      </div>
+    </div>
+    <div class="travelers-select">
+      <label>Travelers</label>
+      <select id="travelers">
+        <option value="1">1 traveler</option>
+        <option value="2">2 travelers</option>
+        <option value="3">3 travelers</option>
+        <option value="4">4 travelers</option>
+        <option value="5">5 travelers</option>
+        <option value="6">6 travelers</option>
+        <option value="7">7 travelers</option>
+        <option value="8">8 travelers</option>
+      </select>
+    </div>
+    <div class="duration-display hidden" id="durationDisplay"></div>
+    <div class="error-msg" id="step1Error"></div>
+    <div class="step-nav">
+      <button class="btn btn-ghost" disabled>Back</button>
+      <button class="btn btn-primary" onclick="goToStep(2)">Next</button>
+    </div>
+  </div>
+
+  <!-- ===== STEP 2: DESTINATION ===== -->
+  <div class="form-step" id="step2">
+    <h2 class="step-title">Where to?</h2>
+    <p class="step-subtitle">Search or pick a destination city.</p>
+    <div class="search-input-wrap">
+      <input type="text" id="destSearch" placeholder="Search city name..." oninput="filterDestinations()">
+    </div>
+    <div class="destination-grid" id="destGrid"></div>
+    <div class="selected-destination hidden" id="selectedDest"></div>
+    <div class="error-msg" id="step2Error"></div>
+    <div class="step-nav">
+      <button class="btn btn-secondary" onclick="goToStep(1)">Back</button>
+      <button class="btn btn-primary" onclick="goToStep(3)">Next</button>
+    </div>
+  </div>
+
+  <!-- ===== STEP 3: PREFERENCES ===== -->
+  <div class="form-step" id="step3">
+    <h2 class="step-title">Your travel style?</h2>
+    <p class="step-subtitle">Select interests, dietary needs, and budget tier.</p>
+    <label style="font-size:14px;font-weight:600;color:var(--ink-muted-80);margin-bottom:8px;display:block">Interests (select at least one)</label>
+    <div class="interest-tags" id="interestTags"></div>
+    <div class="select-group">
+      <label>Dietary Restriction</label>
+      <select id="dietary">
+        <option value="none">None</option>
+        <option value="vegetarian">Vegetarian</option>
+        <option value="halal">Halal</option>
+        <option value="no_seafood">No Seafood</option>
+      </select>
+    </div>
+    <div class="select-group">
+      <label>Budget Tier</label>
+      <select id="budgetTier" onchange="updateBudgetPerDay()">
+        <option value="economy">Economy (~200-500/day)</option>
+        <option value="comfort">Comfort (~500-1000/day)</option>
+        <option value="luxury">Luxury (~1000+/day)</option>
+      </select>
+    </div>
+    <div class="error-msg" id="step3Error"></div>
+    <div class="step-nav">
+      <button class="btn btn-secondary" onclick="goToStep(2)">Back</button>
+      <button class="btn btn-primary" onclick="goToStep(4)">Next</button>
+    </div>
+  </div>
+
+  <!-- ===== STEP 4: INTENSITY ===== -->
+  <div class="form-step" id="step4">
+    <h2 class="step-title">Pick your pace</h2>
+    <p class="step-subtitle">Choose how packed you want each day to be.</p>
+    <div class="intensity-cards">
+      <div class="intensity-card" data-intensity="casual" onclick="selectIntensity('casual')">
+        <div class="icon">&#127965;</div>
+        <div class="name">Casual</div>
+        <div class="count">2-3 attractions/day</div>
+        <div class="label">Relaxed</div>
+      </div>
+      <div class="intensity-card" data-intensity="standard" onclick="selectIntensity('standard')">
+        <div class="icon">&#127748;</div>
+        <div class="name">Standard</div>
+        <div class="count">4-5 attractions/day</div>
+        <div class="label">Balanced</div>
+      </div>
+      <div class="intensity-card" data-intensity="blitz" onclick="selectIntensity('blitz')">
+        <div class="icon">&#9889;</div>
+        <div class="name">Blitz</div>
+        <div class="count">6-8 attractions/day</div>
+        <div class="label">Intense</div>
+      </div>
+    </div>
+    <div class="error-msg" id="step4Error"></div>
+    <div class="step-nav">
+      <button class="btn btn-secondary" onclick="goToStep(3)">Back</button>
+      <button class="btn btn-primary" id="generateBtn" onclick="generateTrip()">Generate Itinerary</button>
+    </div>
+  </div>
+
+</main>
+
+<!-- ===== FIXED COSTS SECTION ===== -->
+<div class="fixed-costs-section hidden" id="fixedCostsSection">
+  <div class="fixed-costs-card">
+    <h3>Confirmed Fixed Costs (Optional)</h3>
+    <p style="font-size:14px;color:var(--ink-muted-48);margin-bottom:var(--spacing-lg)">
+      Enter your confirmed costs or skip to estimate automatically.
+    </p>
+    <div class="cost-input-row">
+      <label>Flights (round-trip)</label>
+      <input type="number" id="fixedFlights" placeholder="Enter amount or leave empty">
+      <span class="currency-label" id="currLabel1">HKD</span>
+    </div>
+    <div class="cost-input-row">
+      <label>Hotel / Accommodation</label>
+      <input type="number" id="fixedHotel" placeholder="Enter amount or leave empty">
+      <span class="currency-label" id="currLabel2">HKD</span>
+    </div>
+    <div class="cost-input-row">
+      <label>Other (visa, tours)</label>
+      <input type="number" id="fixedOther" placeholder="Enter amount or leave empty">
+      <span class="currency-label" id="currLabel3">HKD</span>
+    </div>
+    <div style="display:flex;gap:var(--spacing-md);margin-top:var(--spacing-lg)">
+      <button class="btn btn-primary" onclick="confirmFixedCosts()">Confirm & Continue</button>
+      <button class="btn btn-secondary" onclick="skipFixedCosts()">Skip — estimate everything for me</button>
+    </div>
+    <div id="fixedCostsResult" style="margin-top:var(--spacing-lg)"></div>
+  </div>
+</div>
+
+<!-- ===== RESULTS PAGE ===== -->
+<div class="results-page" id="resultsPage">
+  <div class="mission-header" id="missionHeader">
+    <h2>MISSION BRIEF: <span id="missionCity"></span></h2>
+  </div>
+  <div class="summary-row" id="summaryRow"></div>
+  <div class="day-tabs" id="dayTabs"></div>
+  <div class="timeline-section" id="timelineSection"></div>
+  <div class="events-section" id="eventsSection"></div>
+  <div class="budget-section" id="budgetSection"></div>
+  <div class="action-bar">
+    <button class="btn btn-primary" onclick="window.print()">Export / Print</button>
+    <button class="btn btn-secondary" onclick="regenerateTrip()">Regenerate</button>
+    <button class="btn btn-ghost" onclick="newTrip()">New Trip</button>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// BLITZTRIP — COMPLETE APPLICATION LOGIC
+// ============================================================
+
+// ===== CONSTANTS & CONFIG =====
+const DEEPSEEK_API_KEY = "sk-33fba8f21db441b7a302ad8f33f849b2";
+const DEEPSEEK_API_URL = "https://api.deepseek.com/v1/chat/completions";
+const SERVER_URL = "http://localhost:3456"; // Backend server for RedNote + Weather
+
+const HOT_DESTINATIONS = [
+  { name: "Tokyo", nameZh: "东京", countryCode: "JP", emoji: "🗼", iata: "NRT" },
+  { name: "Osaka", nameZh: "大阪", countryCode: "JP", emoji: "🏯", iata: "KIX" },
+  { name: "Seoul", nameZh: "首尔", countryCode: "KR", emoji: "🇰🇷", iata: "ICN" },
+  { name: "Bangkok", nameZh: "曼谷", countryCode: "TH", emoji: "🛕", iata: "BKK" },
+  { name: "Singapore", nameZh: "新加坡", countryCode: "SG", emoji: "🦁", iata: "SIN" },
+  { name: "Paris", nameZh: "巴黎", countryCode: "FR", emoji: "🗼", iata: "CDG" },
+  { name: "London", nameZh: "伦敦", countryCode: "GB", emoji: "🇬🇧", iata: "LHR" },
+  { name: "New York", nameZh: "纽约", countryCode: "US", emoji: "🗽", iata: "JFK" },
+  { name: "Barcelona", nameZh: "巴塞罗那", countryCode: "ES", emoji: "⛪", iata: "BCN" },
+  { name: "Sydney", nameZh: "悉尼", countryCode: "AU", emoji: "🦘", iata: "SYD" }
+];
+
+const INTEREST_TAGS = [
+  { id: "history", label: "History", emoji: "🏛️" },
+  { id: "nature", label: "Nature", emoji: "🌿" },
+  { id: "food", label: "Food", emoji: "🍜" },
+  { id: "nightlife", label: "Nightlife", emoji: "🌃" },
+  { id: "shopping", label: "Shopping", emoji: "🛍️" },
+  { id: "photography", label: "Photography", emoji: "📸" },
+  { id: "outdoor", label: "Outdoor", emoji: "🏔️" }
+];
+
+const CATEGORY_EMOJI = {
+  "Food & Drink": "🍽️", "Museum": "🏛️", "Nightlife": "🌃",
+  "Shopping": "🛍️", "Nature": "🌿", "Hidden Gem": "💎",
+  "Street Art": "🎨", "Market": "🏪", "Live Event": "🎪",
+  "default": "📍"
+};
+
+const IATA_MAP = {
+  "Tokyo": "NRT", "Osaka": "KIX", "Seoul": "ICN", "Bangkok": "BKK",
+  "Singapore": "SIN", "Paris": "CDG", "London": "LHR", "New York": "JFK",
+  "Barcelona": "BCN", "Sydney": "SYD"
+};
+
+const HARDCODED_FLIGHTS = {
+  "Tokyo": 2800, "Osaka": 2600, "Seoul": 2200, "Bangkok": 3000,
+  "Singapore": 2400, "Paris": 6500, "London": 7000, "New York": 8500,
+  "Barcelona": 6800, "Sydney": 7200
+};
+
+const HARDCODED_HOTELS = {
+  "Tokyo": 400, "Osaka": 380, "Seoul": 350, "Bangkok": 250,
+  "Singapore": 500, "Paris": 700, "London": 750, "New York": 900,
+  "Barcelona": 600, "Sydney": 650
+};
+
+const BUDGET_PER_DAY = { economy: 350, comfort: 750, luxury: 1500 };
+const FOOD_PER_DAY = { blitz: 300, standard: 250, casual: 200 };
+
+// ===== GLOBAL STATE =====
+let currentStep = 1;
+let tripConfig = null;
+let itineraryData = null;
+let budgetSummary = null;
+let eventsData = [];
+let selectedDestination = null;
+let selectedInterests = [];
+let selectedIntensity = null;
+let userKnownCosts = { flights: null, hotel: null, other: null };
+let displayCurrency = "HKD";
+let mcpData = { weather: null, rednoteNotes: [], rednoteActivitySuggestions: [] };
+
+// ===== SESSION STORAGE PERSISTENCE =====
+function saveDraft() {
+  const draft = { currentStep, tripConfig, selectedDestination, selectedInterests, selectedIntensity };
+  sessionStorage.setItem("blitztrip_draft", JSON.stringify(draft));
+}
+
+function loadDraft() {
+  try {
+    const raw = sessionStorage.getItem("blitztrip_draft");
+    if (!raw) return;
+    const draft = JSON.parse(raw);
+    if (draft.currentStep) currentStep = draft.currentStep;
+    if (draft.tripConfig) tripConfig = draft.tripConfig;
+    if (draft.selectedDestination) {
+      selectedDestination = draft.selectedDestination;
+      document.getElementById("destSearch").value = selectedDestination.name;
+      updateSelectedDestDisplay();
+      highlightDestChip();
+    }
+    if (draft.selectedInterests) {
+      selectedInterests = draft.selectedInterests;
+      updateInterestTags();
+    }
+    if (draft.selectedIntensity) {
+      selectedIntensity = draft.selectedIntensity;
+      updateIntensityCards();
+    }
+  } catch (e) { /* ignore */ }
+}
+
+// ===== INITIALIZATION =====
+function initApp() {
+  renderDestGrid();
+  renderInterestTags();
+  loadDraft();
+  updateProgressBar();
+  goToStep(currentStep, true);
+  setupDateListeners();
+}
+
+function setupDateListeners() {
+  const startEl = document.getElementById("startDate");
+  const endEl = document.getElementById("endDate");
+  startEl.addEventListener("change", () => {
+    endEl.min = startEl.value;
+    updateDuration();
+    saveDraft();
+  });
+  endEl.addEventListener("change", () => {
+    updateDuration();
+    saveDraft();
+  });
+  document.getElementById("travelers").addEventListener("change", saveDraft);
+}
+
+function updateDuration() {
+  const start = document.getElementById("startDate").value;
+  const end = document.getElementById("endDate").value;
+  const display = document.getElementById("durationDisplay");
+  if (start && end) {
+    const days = Math.floor((new Date(end) - new Date(start)) / 86400000);
+    if (days >= 0) {
+      display.classList.remove("hidden");
+      const d = Math.max(1, days);
+      display.textContent = `Trip Duration: ${d} day${d > 1 ? "s" : ""}`;
+    } else {
+      display.classList.add("hidden");
+    }
+  }
+}
+
+// ===== DESTINATION GRID =====
+function renderDestGrid(filter = "") {
+  const grid = document.getElementById("destGrid");
+  const q = filter.toLowerCase();
+  const filtered = HOT_DESTINATIONS.filter(d =>
+    d.name.toLowerCase().includes(q) || d.nameZh.includes(q)
+  );
+  grid.innerHTML = filtered.map(d => `
+    <div class="dest-chip${selectedDestination && selectedDestination.name === d.name ? ' selected' : ''}"
+         data-name="${d.name}" onclick="selectDestination('${d.name}')">
+      <span class="emoji">${d.emoji}</span>
+      ${d.nameZh} ${d.name}
+    </div>
+  `).join("");
+
+  if (filtered.length === 0) {
+    grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:24px;color:var(--ink-muted-48)">
+      No results found — try a different city name
+    </div>`;
+  }
+}
+
+function filterDestinations() {
+  const q = document.getElementById("destSearch").value;
+  renderDestGrid(q);
+}
+
+function selectDestination(name) {
+  const dest = HOT_DESTINATIONS.find(d => d.name === name);
+  if (!dest) return;
+  selectedDestination = dest;
+  document.getElementById("destSearch").value = dest.name;
+  updateSelectedDestDisplay();
+  renderDestGrid(document.getElementById("destSearch").value);
+  saveDraft();
+}
+
+function updateSelectedDestDisplay() {
+  const el = document.getElementById("selectedDest");
+  if (selectedDestination) {
+    el.classList.remove("hidden");
+    el.textContent = `${selectedDestination.emoji} ${selectedDestination.nameZh} ${selectedDestination.name}`;
+  } else {
+    el.classList.add("hidden");
+  }
+}
+
+function highlightDestChip() {
+  // handled in renderDestGrid
+}
+
+// ===== INTEREST TAGS =====
+function renderInterestTags() {
+  const container = document.getElementById("interestTags");
+  container.innerHTML = INTEREST_TAGS.map(t => `
+    <div class="interest-tag${selectedInterests.includes(t.id) ? ' selected' : ''}"
+         data-id="${t.id}" onclick="toggleInterest('${t.id}')">
+      ${t.emoji} ${t.label}
+    </div>
+  `).join("");
+}
+
+function toggleInterest(id) {
+  const idx = selectedInterests.indexOf(id);
+  if (idx >= 0) selectedInterests.splice(idx, 1);
+  else selectedInterests.push(id);
+  updateInterestTags();
+  saveDraft();
+}
+
+function updateInterestTags() {
+  document.querySelectorAll(".interest-tag").forEach(el => {
+    const id = el.dataset.id;
+    el.classList.toggle("selected", selectedInterests.includes(id));
+  });
+}
+
+// ===== INTENSITY =====
+function selectIntensity(mode) {
+  selectedIntensity = mode;
+  updateIntensityCards();
+  saveDraft();
+}
+
+function updateIntensityCards() {
+  document.querySelectorAll(".intensity-card").forEach(card => {
+    card.classList.toggle("selected", card.dataset.intensity === selectedIntensity);
+  });
+}
+
+function updateBudgetPerDay() {
+  saveDraft();
+}
+
+// ===== STEP NAVIGATION =====
+function goToStep(step, silent = false) {
+  // Validate current step
+  if (step > currentStep && !silent) {
+    if (!validateStep(currentStep)) return;
+  }
+
+  currentStep = step;
+
+  // Update step visibility
+  for (let i = 1; i <= 4; i++) {
+    document.getElementById(`step${i}`).classList.toggle("active", i === step);
+  }
+
+  updateProgressBar();
+  saveDraft();
+}
+
+function validateStep(step) {
+  const errEl = document.getElementById(`step${step}Error`);
+  errEl.classList.remove("show");
+
+  if (step === 1) {
+    const start = document.getElementById("startDate").value;
+    const end = document.getElementById("endDate").value;
+    if (!start || !end) {
+      errEl.textContent = "Please select both start and end dates";
+      errEl.classList.add("show");
+      return false;
+    }
+    if (new Date(end) < new Date(start)) {
+      errEl.textContent = "Return date must be after departure";
+      errEl.classList.add("show");
+      return false;
+    }
+    return true;
+  }
+
+  if (step === 2) {
+    if (!selectedDestination) {
+      errEl.textContent = "Please select a destination";
+      errEl.classList.add("show");
+      return false;
+    }
+    return true;
+  }
+
+  if (step === 3) {
+    if (selectedInterests.length === 0) {
+      errEl.textContent = "Please select at least one interest";
+      errEl.classList.add("show");
+      return false;
+    }
+    return true;
+  }
+
+  if (step === 4) {
+    if (!selectedIntensity) {
+      errEl.textContent = "Please select an intensity mode";
+      errEl.classList.add("show");
+      return false;
+    }
+    return true;
+  }
+
+  return true;
+}
+
+function updateProgressBar() {
+  for (let i = 1; i <= 4; i++) {
+    const dot = document.getElementById(`dot${i}`);
+    const label = document.getElementById(`label${i}`);
+    dot.classList.remove("active", "done");
+    label.classList.remove("active");
+    if (i < currentStep) { dot.classList.add("done"); }
+    if (i === currentStep) { dot.classList.add("active"); label.classList.add("active"); }
+  }
+  for (let i = 1; i <= 3; i++) {
+    document.getElementById(`line${i}`).classList.toggle("done", i < currentStep);
+  }
+}
+
+// ===== BUILD TRIP CONFIG =====
+function buildTripConfig() {
+  const startDate = document.getElementById("startDate").value;
+  const endDate = document.getElementById("endDate").value;
+  const travelers = parseInt(document.getElementById("travelers").value);
+  const duration = Math.max(1, Math.floor((new Date(endDate) - new Date(startDate)) / 86400000));
+  const dietary = document.getElementById("dietary").value;
+  const budgetTier = document.getElementById("budgetTier").value;
+
+  return {
+    startDate,
+    endDate,
+    durationDays: duration,
+    travelers,
+    destination: {
+      name: selectedDestination.name,
+      nameZh: selectedDestination.nameZh,
+      countryCode: selectedDestination.countryCode,
+      iata: selectedDestination.iata
+    },
+    interests: selectedInterests,
+    dietary,
+    budgetTier,
+    budgetPerDay: BUDGET_PER_DAY[budgetTier],
+    intensityMode: selectedIntensity,
+    currency: "HKD"
+  };
+}
+
+// ===== GENERATE TRIP =====
+async function generateTrip() {
+  if (!validateStep(4)) return;
+
+  tripConfig = buildTripConfig();
+  saveDraft();
+
+  const overlay = document.getElementById("loadingOverlay");
+  overlay.classList.add("active");
+  const loadText = document.getElementById("loadingText");
+  const loadSub = document.getElementById("loadingSub");
+
+  try {
+    // ===== STEP 1: Call DeepSeek API FIRST (no MCP data yet) =====
+    loadText.textContent = "Step 1/4: AI is building your itinerary...";
+    loadSub.textContent = "DeepSeek is crafting a detailed day-by-day plan";
+    const aiResult = await callDeepSeekAPI(tripConfig);
+    itineraryData = aiResult.itinerary;
+    eventsData = aiResult.events || [];
+
+    // ===== STEP 2: Extract ALL specific place names from itinerary =====
+    loadText.textContent = "Step 2/4: Extracting destinations...";
+    const allPlaces = extractPlaceNames(itineraryData);
+    loadSub.textContent = `Found ${allPlaces.length} unique locations — searching RedNote for each`;
+
+    // ===== STEP 3: Search RedNote (小红书) for EACH specific place =====
+    loadText.textContent = "Step 3/4: Searching RedNote for each location...";
+    const rednoteResults = await searchRedNoteForPlaces(allPlaces, tripConfig);
+    mcpData.rednoteNotes = sortRedNoteByPopularity(rednoteResults);
+    loadSub.textContent = `RedNote: ${mcpData.rednoteNotes.length} posts found across ${allPlaces.length} locations`;
+
+    // ===== STEP 4: Fetch Weather MCP data =====
+    loadText.textContent = "Step 4/4: Fetching weather & generating activity suggestions...";
+    mcpData.weather = await fetchWeatherData(tripConfig);
+
+    // Generate activity suggestions from RedNote + Weather
+    mcpData.rednoteActivitySuggestions = generateActivitySuggestions(
+      mcpData.rednoteNotes, mcpData.weather, tripConfig
+    );
+    loadSub.textContent = `Weather loaded + ${mcpData.rednoteActivitySuggestions.length} activity suggestions from RedNote`;
+
+    // Show fixed costs section
+    overlay.classList.remove("active");
+    document.getElementById("mainContent").classList.add("hidden");
+    document.getElementById("fixedCostsSection").classList.remove("hidden");
+
+  } catch (err) {
+    console.error("Generation error:", err);
+    overlay.classList.remove("active");
+
+    // Fallback: use mock data
+    loadText.textContent = "Using offline fallback mode...";
+    loadSub.textContent = "API unavailable — generating sample itinerary";
+    itineraryData = getMockItinerary(tripConfig).itinerary;
+    eventsData = getMockItinerary(tripConfig).events;
+    mcpData.weather = generateWeatherFallback(tripConfig);
+    mcpData.rednoteNotes = [];
+    mcpData.rednoteActivitySuggestions = [];
+
+    document.getElementById("mainContent").classList.add("hidden");
+    document.getElementById("fixedCostsSection").classList.remove("hidden");
+  }
+}
+
+// ===== EXTRACT PLACE NAMES FROM ITINERARY =====
+function extractPlaceNames(itinerary) {
+  const places = new Set();
+  if (!itinerary || !itinerary.days) return [];
+  itinerary.days.forEach(day => {
+    if (day.slots) {
+      day.slots.forEach(slot => {
+        if (slot.place && slot.place.trim()) {
+          places.add(slot.place.trim());
+        }
+      });
+    }
+  });
+  return Array.from(places);
+}
+
+// ===== SEARCH REDNOTE FOR EACH PLACE =====
+async function searchRedNoteForPlaces(places, config) {
+  const allNotes = [];
+  const destName = config.destination.nameZh || config.destination.name;
+
+  // Quick pre-check: is the MCP bridge available?
+  let bridgeAvailable = false;
+  try {
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), 3000);
+    const resp = await fetch(SERVER_URL + "/health", { signal: ctrl.signal });
+    clearTimeout(tid);
+    bridgeAvailable = resp.ok;
+  } catch (e) { /* bridge not available */ }
+
+  if (!bridgeAvailable) {
+    document.getElementById("loadingSub").textContent =
+      "MCP bridge not detected — using AI knowledge for local insights";
+    return allNotes; // Skip RedNote phase on other computers
+  }
+
+  // Search in batches of 3 concurrent requests to avoid overwhelming the MCP
+  const batchSize = 3;
+  for (let i = 0; i < places.length; i += batchSize) {
+    const batch = places.slice(i, i + batchSize);
+    const loadSub = document.getElementById("loadingSub");
+    loadSub.textContent = `Searching RedNote: ${i + 1}-${Math.min(i + batchSize, places.length)} of ${places.length} locations`;
+
+    const batchResults = await Promise.allSettled(
+      batch.map(place => searchSinglePlace(place, destName))
+    );
+
+    batchResults.forEach((result, idx) => {
+      if (result.status === "fulfilled" && result.value) {
+        result.value.forEach(note => {
+          note.searchedPlace = batch[idx]; // Tag which place this note is about
+          allNotes.push(note);
+        });
+      }
+    });
+
+    // Small delay between batches
+    if (i + batchSize < places.length) {
+      await new Promise(r => setTimeout(r, 500));
+    }
+  }
+
+  return allNotes;
+}
+
+async function searchSinglePlace(placeName, destName) {
+  try {
+    const keyword = `${destName} ${placeName}`;
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 90000); // 90s for server scraping
+    const resp = await fetch(SERVER_URL + "/rednote", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ keyword, count: 2 }),
+      signal: controller.signal
+    });
+    clearTimeout(timeoutId);
+    if (resp.ok) {
+      const data = await resp.json();
+      return (data.notes || []).map(n => ({ ...n, searchedPlace: placeName }));
+    }
+  } catch (e) {
+    // Fast fail when MCP bridge unavailable — no console noise needed
+  }
+  return [];
+}
+
+// ===== SORT REDNOTE NOTES BY POPULARITY (热度) =====
+function sortRedNoteByPopularity(notes) {
+  return notes.sort((a, b) => {
+    // Score = likes * 2 + comments * 1 (likes are stronger signal of quality)
+    const scoreA = (a.likes || 0) * 2 + (a.comments || 0);
+    const scoreB = (b.likes || 0) * 2 + (b.comments || 0);
+    return scoreB - scoreA; // Descending by popularity
+  });
+}
+
+// ===== GENERATE ACTIVITY SUGGESTIONS FROM REDNOTE + WEATHER =====
+function generateActivitySuggestions(rednoteNotes, weatherData, config) {
+  const suggestions = [];
+
+  // Analyze weather for activity suitability
+  if (weatherData && weatherData.forecast) {
+    weatherData.forecast.forEach(day => {
+      const isRainy = day.condition.toLowerCase().includes("rain") ||
+                      day.condition.toLowerCase().includes("cloud");
+      const isHot = day.temp_high > 30;
+      const isCool = day.temp_low < 5;
+      const isClear = day.condition.toLowerCase().includes("sunny") ||
+                      day.condition.toLowerCase().includes("clear");
+
+      if (isRainy) {
+        suggestions.push({
+          date: day.date,
+          type: "weather_aware",
+          suggestion: "Consider indoor activities — museums, galleries, or covered markets",
+          icon: "🌧️"
+        });
+      }
+      if (isClear && !isHot) {
+        suggestions.push({
+          date: day.date,
+          type: "weather_aware",
+          suggestion: "Perfect weather for outdoor exploration and photography",
+          icon: "☀️"
+        });
+      }
+    });
+  }
+
+  // Extract trending topics from RedNote posts
+  if (rednoteNotes && rednoteNotes.length > 0) {
+    const topNotes = rednoteNotes.slice(0, 8);
+    const places = [...new Set(topNotes.map(n => n.searchedPlace).filter(Boolean))];
+
+    if (places.length > 0) {
+      suggestions.push({
+        type: "rednote_hotspots",
+        suggestion: `RedNote trending spots: ${places.join("、")}`,
+        icon: "🔥",
+        relatedNotes: topNotes.slice(0, 5).map(n => ({
+          title: n.title,
+          likes: n.likes,
+          author: n.author
+        }))
+      });
+    }
+
+    // Find highly-rated places (likes > 100)
+    const viralPosts = topNotes.filter(n => (n.likes || 0) > 50);
+    if (viralPosts.length > 0) {
+      suggestions.push({
+        type: "rednote_viral",
+        suggestion: `${viralPosts.length} viral posts found — these locations are trending right now`,
+        icon: "📈",
+        viralCount: viralPosts.length
+      });
+    }
+  }
+
+  return suggestions;
+}
+
+// ===== MCP DATA FETCHING (Weather only, RedNote is per-place) =====
+async function fetchWeatherData(config) {
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 10000);
+    const resp = await fetch(SERVER_URL + "/weather", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        city: config.destination.name,
+        startDate: config.startDate,
+        endDate: config.endDate
+      }),
+      signal: controller.signal
+    });
+    clearTimeout(timeoutId);
+    if (resp.ok) return await resp.json();
+  } catch (e) { /* fast fail, use fallback */ }
+  return generateWeatherFallback(config);
+}
+
+function generateWeatherFallback(config) {
+  const month = new Date(config.startDate).getMonth();
+  const city = config.destination.name;
+  const climateData = {
+    "Tokyo": [5,6,8,15,20,23,27,30,25,20,13,8],
+    "Osaka": [5,6,9,16,21,24,28,31,26,20,13,8],
+    "Seoul": [-4,0,6,13,19,23,26,27,21,14,6,0],
+    "Bangkok": [26,28,30,32,32,31,30,30,29,28,27,26],
+    "Singapore": [27,27,28,28,28,28,28,28,27,27,27,27],
+    "Paris": [4,5,8,11,15,18,21,21,17,13,7,5],
+    "London": [5,5,7,9,13,16,19,18,15,11,7,5],
+    "New York": [1,2,6,12,18,23,27,26,22,16,10,4],
+    "Barcelona": [10,11,13,15,19,23,27,28,24,19,14,11],
+    "Sydney": [23,23,22,19,16,13,12,13,16,18,20,22]
+  };
+  const avgTemp = (climateData[city] || climateData["Tokyo"])[month];
+  const conditions = month >= 5 && month <= 9 ? ["sunny", "partly cloudy", "clear"] :
+    month >= 2 && month <= 4 ? ["mild", "occasional rain", "spring weather"] :
+    ["cool", "cloudy", "possible rain"];
+  return {
+    city: city,
+    forecast: Array.from({ length: config.durationDays }, (_, i) => ({
+      date: new Date(new Date(config.startDate).getTime() + i * 86400000).toISOString().split("T")[0],
+      temp_high: avgTemp + Math.floor(Math.random() * 6) - 2,
+      temp_low: avgTemp - 8 + Math.floor(Math.random() * 4),
+      condition: conditions[Math.floor(Math.random() * conditions.length)],
+      humidity: 40 + Math.floor(Math.random() * 40)
+    }))
+  };
+}
+
+// ===== DEEPSEEK API =====
+function buildSystemPrompt(config) {
+  return `You are BlitzTrip AI, an expert travel planning assistant. Generate a detailed, minute-by-minute travel itinerary for ${config.destination.name} (${config.destination.nameZh}).
+
+## USER PARAMETERS
+- Destination: ${config.destination.name} (${config.destination.nameZh}), Country: ${config.destination.countryCode}
+- Dates: ${config.startDate} to ${config.endDate} (${config.durationDays} days)
+- Travelers: ${config.travelers}
+- Interests: ${config.interests.join(", ")}
+- Dietary: ${config.dietary}
+- Budget Tier: ${config.budgetTier} (~${config.budgetPerDay} HKD/day/person)
+- Intensity: ${config.intensityMode}
+- Currency: HKD
+
+## INSTRUCTIONS
+1. Generate a day-by-day itinerary with time-slotted activities using SPECIFIC, REAL place names
+2. Each slot MUST include: time (HH:MM), place (real, specific location name in English + Chinese), duration_mins (integer), cost_est (in HKD, integer), category (one of: "Food & Drink", "Museum", "Nightlife", "Shopping", "Nature", "Hidden Gem", "Street Art", "Market", "Live Event"), and a short tip (1 sentence practical advice in English)
+3. Research and include ACTUAL local festivals, events, seasonal activities happening during these specific dates. Mark them with category "Live Event"
+4. Include a "Local Events" array with up to 5 real or highly likely local events/festivals (name, date, time, location, price in HKD)
+5. Include a "Local Tips" array with 3-5 practical, specific tips
+6. Sort slots chronologically within each day (earliest first)
+7. Slot count per day based on intensity: casual=2-3, standard=4-5, blitz=6-8
+8. Food slots MUST account for dietary: ${config.dietary}
+9. Mix activities matching ALL interests: ${config.interests.join(", ")}
+10. Include specific restaurant/cafe/shop NAMES (not generic descriptions)
+
+## OUTPUT FORMAT — Strict JSON only, NO markdown:
+{
+  "itinerary": {
+    "city": "${config.destination.name}",
+    "days": [
+      {
+        "date": "YYYY-MM-DD",
+        "slots": [
+          {
+            "time": "HH:MM",
+            "place": "Specific Place Name / Chinese Name",
+            "duration_mins": 120,
+            "cost_est": 150,
+            "currency": "HKD",
+            "category": "Museum",
+            "tip": "One practical sentence"
+          }
+        ]
+      }
+    ]
+  },
+  "events": [
+    {
+      "name": "Event Name",
+      "date": "YYYY-MM-DD",
+      "time": "HH:MM",
+      "location": "Specific Venue",
+      "price": 200
+    }
+  ],
+  "localTips": ["Specific tip 1", "Specific tip 2"]
+}`;
+}
+
+async function callDeepSeekAPI(config) {
+  const systemPrompt = buildSystemPrompt(config);
+
+  const response = await fetch(DEEPSEEK_API_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": `Bearer ${DEEPSEEK_API_KEY}`
+    },
+    body: JSON.stringify({
+      model: "deepseek-chat",
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: `Plan my ${config.durationDays}-day trip to ${config.destination.name} (${config.destination.nameZh}) from ${config.startDate} to ${config.endDate}. Interests: ${config.interests.join(", ")}. Intensity: ${config.intensityMode}. Budget: ${config.budgetTier}.` }
+      ],
+      temperature: 0.7,
+      max_tokens: 4096,
+      response_format: { type: "json_object" }
+    })
+  });
+
+  if (!response.ok) {
+    throw new Error(`DeepSeek API error: ${response.status}`);
+  }
+
+  const data = await response.json();
+  const content = data.choices[0].message.content;
+  return JSON.parse(content);
+}
+
+function getMockItinerary(config) {
+  const mockSlots = {
+    casual: [
+      { time: "09:00", place: "Local Cafe Breakfast", duration_mins: 60, cost_est: 80, currency: "HKD", category: "Food & Drink", tip: "Try the local specialty coffee" },
+      { time: "10:30", place: "City Museum", duration_mins: 150, cost_est: 100, currency: "HKD", category: "Museum", tip: "Book tickets online to skip the queue" },
+      { time: "14:00", place: "Central Park Walk", duration_mins: 90, cost_est: 0, currency: "HKD", category: "Nature", tip: "Free entry, best light for photos at golden hour" }
+    ],
+    standard: [
+      { time: "08:30", place: "Breakfast at Hotel", duration_mins: 45, cost_est: 60, currency: "HKD", category: "Food & Drink", tip: "Buffet breakfast included" },
+      { time: "09:30", place: "Historic Temple", duration_mins: 120, cost_est: 50, currency: "HKD", category: "Museum", tip: "Wear comfortable shoes for temple stairs" },
+      { time: "12:00", place: "Local Market Lunch", duration_mins: 90, cost_est: 120, currency: "HKD", category: "Market", tip: "Cash only at most stalls" },
+      { time: "14:30", place: "Shopping District", duration_mins: 120, cost_est: 200, currency: "HKD", category: "Shopping", tip: "Tax-free shopping available with passport" },
+      { time: "18:00", place: "Rooftop Bar", duration_mins: 90, cost_est: 180, currency: "HKD", category: "Nightlife", tip: "Happy hour until 7pm" }
+    ],
+    blitz: [
+      { time: "07:00", place: "Early Morning Market", duration_mins: 60, cost_est: 50, currency: "HKD", category: "Market", tip: "Best produce and breakfast stalls open early" },
+      { time: "08:30", place: "Iconic Landmark #1", duration_mins: 90, cost_est: 150, currency: "HKD", category: "Museum", tip: "Arrive before tour buses for best experience" },
+      { time: "10:30", place: "Hidden Street Art Alley", duration_mins: 45, cost_est: 0, currency: "HKD", category: "Street Art", tip: "Free open-air gallery, great for photos" },
+      { time: "11:30", place: "Famous Ramen Shop", duration_mins: 45, cost_est: 90, currency: "HKD", category: "Food & Drink", tip: "Michelin-starred, expect a 20-min queue" },
+      { time: "13:00", place: "National Park Trail", duration_mins: 180, cost_est: 0, currency: "HKD", category: "Nature", tip: "Bring water, moderate difficulty trail" },
+      { time: "17:00", place: "Sunset Photography Spot", duration_mins: 60, cost_est: 0, currency: "HKD", category: "Photography", tip: "Golden hour peaks at 17:30 this season" },
+      { time: "18:30", place: "Night Market Dinner", duration_mins: 90, cost_est: 130, currency: "HKD", category: "Nightlife", tip: "Try at least 5 different street food stalls" }
+    ]
+  };
+
+  const slots = mockSlots[config.intensityMode] || mockSlots.standard;
+  const days = [];
+  for (let i = 0; i < config.durationDays; i++) {
+    const date = new Date(new Date(config.startDate).getTime() + i * 86400000).toISOString().split("T")[0];
+    days.push({
+      date,
+      slots: slots.map((s, j) => ({
+        ...s,
+        time: String(parseInt(s.time) + (i * 17) % 60).padStart(2, "0") + ":" + String((parseInt(s.time.split(":")[1]) + (i * 23) % 60)).padStart(2, "0"),
+        cost_est: s.cost_est + i * 10
+      }))
+    });
+  }
+
+  return {
+    itinerary: { city: config.destination.name, days },
+    events: [
+      { name: `${config.destination.name} Summer Festival`, date: days[0].date, time: "18:00", location: "City Center", price: 0 },
+      { name: "Local Food Expo", date: days[Math.min(1, days.length - 1)].date, time: "11:00", location: "Convention Hall", price: 80 },
+      { name: "Night Market Week", date: days[0].date, time: "19:00", location: "Old Town District", price: 0 }
+    ],
+    localTips: [
+      `Get a local transit card for ${config.destination.name} — saves time and money`,
+      `Tipping is not expected in ${config.destination.countryCode === 'JP' ? 'Japan' : config.destination.name}`,
+      `Download offline maps before arriving — some areas have spotty coverage`,
+      `Best exchange rates are at local banks, not airport kiosks`
+    ]
+  };
+}
+
+// ===== FIXED COSTS =====
+function confirmFixedCosts() {
+  userKnownCosts.flights = parseFloat(document.getElementById("fixedFlights").value) || null;
+  userKnownCosts.hotel = parseFloat(document.getElementById("fixedHotel").value) || null;
+  userKnownCosts.other = parseFloat(document.getElementById("fixedOther").value) || null;
+  proceedToResults();
+}
+
+function skipFixedCosts() {
+  userKnownCosts = { flights: null, hotel: null, other: null };
+  proceedToResults();
+}
+
+async function proceedToResults() {
+  document.getElementById("loadingOverlay").classList.add("active");
+  document.getElementById("loadingText").textContent = "Calculating budget...";
+  document.getElementById("loadingSub").textContent = "Estimating costs from multiple sources";
+
+  try {
+    budgetSummary = await calculateBudget(tripConfig, itineraryData, userKnownCosts);
+  } catch (e) {
+    budgetSummary = buildFallbackBudget(tripConfig, itineraryData);
+  }
+
+  document.getElementById("loadingOverlay").classList.remove("active");
+  document.getElementById("fixedCostsSection").classList.add("hidden");
+  renderResultsPage();
+}
+
+// ===== BUDGET CALCULATION =====
+async function calculateBudget(config, itinerary, knownCosts) {
+  const city = config.destination.name;
+  const iata = IATA_MAP[city] || "NRT";
+  const numDays = config.durationDays;
+
+  // Section 1: Fixed Costs
+  let flightsCost = knownCosts.flights;
+  let flightsSource = "confirmed";
+  let hotelCost = knownCosts.hotel;
+  let hotelSource = "confirmed";
+  let otherCost = knownCosts.other || 0;
+  let otherSource = knownCosts.other ? "confirmed" : "zero";
+
+  // Try SerpAPI for flights if null
+  if (flightsCost === null) {
+    try {
+      flightsCost = await estimateFlightsFromSerpAPI(iata, config.startDate, config.endDate);
+      flightsSource = "google_estimate";
+    } catch (e) {
+      flightsCost = HARDCODED_FLIGHTS[city] || 5000;
+      flightsSource = "avg_estimate";
+    }
+  }
+
+  // Try SerpAPI for hotel if null
+  if (hotelCost === null) {
+    try {
+      hotelCost = await estimateHotelFromSerpAPI(city, config.startDate, config.endDate, numDays);
+      hotelSource = "google_estimate";
+    } catch (e) {
+      const avgPerNight = HARDCODED_HOTELS[city] || 500;
+      hotelCost = avgPerNight * numDays;
+      hotelSource = "avg_estimate";
+    }
+  }
+
+  const section1Total = flightsCost + hotelCost + otherCost;
+
+  // Section 2: Itinerary Costs
+  let attractionsCost = 0;
+  if (itinerary && itinerary.days) {
+    itinerary.days.forEach(day => {
+      if (day.slots) {
+        day.slots.forEach(slot => {
+          attractionsCost += (slot.cost_est && !isNaN(slot.cost_est)) ? slot.cost_est : 0;
+        });
+      }
+    });
+  }
+
+  const foodPerDay = FOOD_PER_DAY[config.intensityMode] || 250;
+  const foodCost = foodPerDay * numDays;
+  const transportCost = roundToNearest10(attractionsCost * 0.10);
+  const section2Total = attractionsCost + foodCost + transportCost;
+  const grandTotal = section1Total + section2Total;
+
+  const budgetPerDay = config.budgetPerDay || 500;
+  const userBudget = budgetPerDay * numDays;
+  const overBudget = grandTotal > userBudget;
+  const overBudgetAmount = overBudget ? grandTotal - userBudget : null;
+
+  return {
+    flights: flightsCost,
+    hotel: hotelCost,
+    other: otherCost,
+    attractions: attractionsCost,
+    food: foodCost,
+    transport: transportCost,
+    section1Total,
+    section2Total,
+    grandTotal,
+    currency: "HKD",
+    overBudget,
+    overBudgetAmountHKD: overBudgetAmount,
+    sourceLabels: {
+      flights: flightsSource,
+      hotel: hotelSource,
+      other: otherSource
+    }
+  };
+}
+
+async function estimateFlightsFromSerpAPI(iata, startDate, endDate) {
+  // SerpAPI Google Flights
+  const url = `https://serpapi.com/search.json?engine=google_flights&departure_id=HKG&arrival_id=${iata}&outbound_date=${startDate}&return_date=${endDate}&currency=HKD&hl=en&api_key=YOUR_SERPAPI_KEY`;
+  const resp = await fetch(url);
+  if (!resp.ok) throw new Error("SerpAPI failed");
+  const data = await resp.json();
+  if (data.best_flights && data.best_flights[0]) {
+    return data.best_flights[0].price;
+  }
+  throw new Error("No flight data");
+}
+
+async function estimateHotelFromSerpAPI(city, startDate, endDate, numDays) {
+  const url = `https://serpapi.com/search.json?engine=google_hotels&q=${encodeURIComponent(city)}+hotels&check_in_date=${startDate}&check_out_date=${endDate}&currency=HKD&hl=en&api_key=YOUR_SERPAPI_KEY`;
+  const resp = await fetch(url);
+  if (!resp.ok) throw new Error("SerpAPI failed");
+  const data = await resp.json();
+  if (data.properties && data.properties[0] && data.properties[0].rate_per_night) {
+    return data.properties[0].rate_per_night.lowest * numDays;
+  }
+  throw new Error("No hotel data");
+}
+
+function buildFallbackBudget(config, itinerary) {
+  const city = config.destination.name;
+  const numDays = config.durationDays;
+  const flightsCost = HARDCODED_FLIGHTS[city] || 5000;
+  const avgPerNight = HARDCODED_HOTELS[city] || 500;
+  const hotelCost = avgPerNight * numDays;
+  let attractionsCost = 0;
+  if (itinerary && itinerary.days) {
+    itinerary.days.forEach(d => { if (d.slots) d.slots.forEach(s => { attractionsCost += (s.cost_est || 0); }); });
+  }
+  const foodCost = (FOOD_PER_DAY[config.intensityMode] || 250) * numDays;
+  const transportCost = roundToNearest10(attractionsCost * 0.10);
+  const section1Total = flightsCost + hotelCost;
+  const section2Total = attractionsCost + foodCost + transportCost;
+  const userBudget = (config.budgetPerDay || 500) * numDays;
+  const grandTotal = section1Total + section2Total;
+
+  return {
+    flights: flightsCost, hotel: hotelCost, other: 0,
+    attractions: attractionsCost, food: foodCost, transport: transportCost,
+    section1Total, section2Total, grandTotal,
+    currency: "HKD",
+    overBudget: grandTotal > userBudget,
+    overBudgetAmountHKD: grandTotal > userBudget ? grandTotal - userBudget : null,
+    sourceLabels: { flights: "avg_estimate", hotel: "avg_estimate", other: "zero" }
+  };
+}
+
+function roundToNearest10(v) { return Math.round(v / 10) * 10; }
+function convertCurrency(v, toCurrency) { return toCurrency === "USD" ? Math.round(v / 7.8) : v; }
+
+// ===== RENDER RESULTS =====
+function renderResultsPage() {
+  const page = document.getElementById("resultsPage");
+  page.classList.add("active");
+  window.scrollTo(0, 0);
+
+  // Mission header
+  document.getElementById("missionCity").textContent =
+    `${tripConfig.destination.name.toUpperCase()} — ${tripConfig.durationDays} DAYS — ${tripConfig.intensityMode.toUpperCase()} MODE`;
+
+  // Summary row
+  const budgetPerDay = BUDGET_PER_DAY[tripConfig.budgetTier];
+  document.getElementById("summaryRow").innerHTML = `
+    <div class="summary-item"><strong>${tripConfig.destination.emoji} ${tripConfig.destination.nameZh} ${tripConfig.destination.name}</strong>Destination</div>
+    <div class="summary-item"><strong>${tripConfig.durationDays} Days</strong>${tripConfig.startDate} → ${tripConfig.endDate}</div>
+    <div class="summary-item"><strong>${tripConfig.intensityMode.toUpperCase()}</strong>Intensity</div>
+    <div class="summary-item"><strong>${displayCurrency} ${convertCurrency(budgetSummary.grandTotal, displayCurrency).toLocaleString()}</strong>Est. Total</div>
+    <div class="summary-item"><strong>${tripConfig.travelers}</strong>Traveler${tripConfig.travelers > 1 ? 's' : ''}</div>
+  `;
+
+  // Day tabs
+  renderDayTabs();
+
+  // Timeline
+  renderTimeline();
+
+  // Weather Forecast
+  renderWeatherForecast();
+
+  // RedNote Insights (MCP data)
+  renderRedNoteInsights();
+
+  // Events Radar
+  renderEvents();
+
+  // Budget Summary
+  renderBudgetSummary();
+}
+
+function renderDayTabs() {
+  const container = document.getElementById("dayTabs");
+  if (!itineraryData || !itineraryData.days || itineraryData.days.length <= 1) {
+    container.innerHTML = "";
+    return;
+  }
+  container.innerHTML = itineraryData.days.map((_, i) =>
+    `<button class="day-tab${i === 0 ? ' active' : ''}" onclick="scrollToDay(${i})">DAY ${i + 1}</button>`
+  ).join("");
+}
+
+function scrollToDay(idx) {
+  const el = document.getElementById(`daySection${idx}`);
+  if (el) el.scrollIntoView({ behavior: "smooth" });
+  document.querySelectorAll(".day-tab").forEach((t, i) => t.classList.toggle("active", i === idx));
+}
+
+function renderTimeline() {
+  const container = document.getElementById("timelineSection");
+  if (!itineraryData || !itineraryData.days || itineraryData.days.length === 0) {
+    container.innerHTML = `<div class="text-center" style="padding:48px">
+      <h3>Generation failed</h3>
+      <p style="color:var(--ink-muted-48)">No itinerary data available. Please try again.</p>
+      <button class="btn btn-primary mt-lg" onclick="regenerateTrip()">Retry Generation</button>
+    </div>`;
+    return;
+  }
+
+  container.innerHTML = itineraryData.days.map((day, dayIdx) => {
+    const slots = [...(day.slots || [])].sort((a, b) => a.time.localeCompare(b.time));
+    if (slots.length === 0) {
+      return `<div class="day-section" id="daySection${dayIdx}">
+        <div class="day-date">DAY ${dayIdx + 1} — ${day.date}</div>
+        <div class="empty-day">No activities scheduled for this day</div>
+      </div>`;
+    }
+    return `<div class="day-section" id="daySection${dayIdx}">
+      <div class="day-date">DAY ${dayIdx + 1} — ${day.date}</div>
+      ${slots.map(slot => {
+        const emoji = CATEGORY_EMOJI[slot.category] || CATEGORY_EMOJI.default;
+        const cost = (slot.cost_est != null && !isNaN(slot.cost_est)) ? slot.cost_est : null;
+        const isLive = slot.category === "Live Event";
+        const placeName = (slot.place || "Unknown Place");
+        const truncated = placeName.length > 40 ? placeName.substring(0, 40) + "..." : placeName;
+        return `<div class="slot-card${isLive ? ' live-event' : ''}">
+          <div class="slot-time">${slot.time || "--:--"}</div>
+          <div class="slot-emoji">${emoji}</div>
+          <div class="slot-info">
+            <div class="slot-place" title="${placeName}">${truncated}${isLive ? '<span class="live-badge">LIVE EVENT</span>' : ''}</div>
+            <div class="slot-meta">${slot.duration_mins || "?"} mins</div>
+            ${slot.tip ? `<div class="slot-tip">${slot.tip}</div>` : ''}
+          </div>
+          <div class="slot-cost">${cost === 0 ? 'Free' : cost !== null ? `~${displayCurrency} ${convertCurrency(cost, displayCurrency).toLocaleString()}` : 'TBC'}</div>
+        </div>`;
+      }).join("")}
+    </div>`;
+  }).join("");
+}
+
+function renderEvents() {
+  const container = document.getElementById("eventsSection");
+  container.innerHTML = '<h3>Events Radar</h3>';
+
+  if (!eventsData || eventsData.length === 0) {
+    container.innerHTML += '<div class="events-empty">No events found for this destination</div>';
+    return;
+  }
+
+  container.innerHTML += eventsData.slice(0, 5).map(e => `
+    <div class="event-card">
+      <div>
+        <div class="event-name">${e.name}</div>
+        <div class="event-details">${e.date} | ${e.time || "TBA"} | ${e.location || "TBA"}</div>
+      </div>
+      <div class="event-price">${e.price === 0 ? 'Free' : `HKD ${e.price}`}</div>
+    </div>
+  `).join("");
+}
+
+// ===== WEATHER FORECAST SECTION =====
+function renderWeatherForecast() {
+  const section = document.getElementById("eventsSection");
+  if (!mcpData.weather || !mcpData.weather.forecast) return;
+
+  const container = document.createElement("div");
+  container.className = "weather-section";
+  container.innerHTML = '<h3>Weather Forecast</h3>';
+
+  container.innerHTML += `<div class="weather-grid">
+    ${mcpData.weather.forecast.map(day => {
+      const icon = day.condition.toLowerCase().includes("rain") ? "🌧️" :
+                   day.condition.toLowerCase().includes("sunny") || day.condition.toLowerCase().includes("clear") ? "☀️" :
+                   day.condition.toLowerCase().includes("cloud") ? "⛅" : "🌤️";
+      return `<div class="weather-card">
+        <div class="weather-date">${day.date}</div>
+        <div class="weather-icon">${icon}</div>
+        <div class="weather-temp">${day.temp_high}° / ${day.temp_low}°</div>
+        <div class="weather-cond">${day.condition}</div>
+        <div class="weather-humidity">Humidity: ${day.humidity}%</div>
+      </div>`;
+    }).join("")}
+  </div>`;
+
+  // Weather-aware activity suggestions
+  if (mcpData.rednoteActivitySuggestions) {
+    const weatherSuggestions = mcpData.rednoteActivitySuggestions.filter(s => s.type === "weather_aware");
+    if (weatherSuggestions.length > 0) {
+      container.innerHTML += `<div class="activity-suggestions">
+        <h4 style="margin-bottom:8px;font-size:17px">Activity Suggestions (Weather-Aware)</h4>
+        ${weatherSuggestions.map(s => `
+          <div class="suggestion-chip">${s.icon} ${s.suggestion} (${s.date})</div>
+        `).join("")}
+      </div>`;
+    }
+  }
+
+  section.insertAdjacentElement("afterend", container);
+}
+
+// ===== REDNOTE INSIGHTS SECTION =====
+function renderRedNoteInsights() {
+  if (!mcpData.rednoteNotes || mcpData.rednoteNotes.length === 0) return;
+
+  // Find the weather section to insert after, or use events section
+  const targetEl = document.querySelector(".weather-section") || document.getElementById("eventsSection");
+  if (!targetEl) return;
+
+  const container = document.createElement("div");
+  container.className = "rednote-section";
+  container.innerHTML = `<h3>RedNote Insights</h3>
+    <p style="font-size:14px;color:var(--ink-muted-48);margin-bottom:16px">
+      Real-time trending posts from Xiaohongshu for your itinerary locations, sorted by popularity
+    </p>`;
+
+  // Activity suggestions from RedNote + Weather
+  if (mcpData.rednoteActivitySuggestions) {
+    const rednoteSugs = mcpData.rednoteActivitySuggestions.filter(s => s.type.startsWith("rednote"));
+    if (rednoteSugs.length > 0) {
+      container.innerHTML += rednoteSugs.map(s => {
+        let html = `<div class="rednote-suggestion-card">
+          <div class="suggestion-header">${s.icon} ${s.suggestion}</div>`;
+        if (s.relatedNotes) {
+          html += `<div class="related-notes">
+            ${s.relatedNotes.map(n => `
+              <div class="mini-note">
+                <span class="mini-note-title">${n.title}</span>
+                <span class="mini-note-meta">by ${n.author} | ❤️ ${n.likes || 0}</span>
+              </div>
+            `).join("")}
+          </div>`;
+        }
+        if (s.viralCount) {
+          html += `<div style="font-size:14px;color:var(--live-event);margin-top:4px">${s.viralCount} viral posts trending</div>`;
+        }
+        html += `</div>`;
+        return html;
+      }).join("");
+    }
+  }
+
+  // Top RedNote posts grid
+  const topNotes = mcpData.rednoteNotes.slice(0, 6);
+  container.innerHTML += `<h4 style="margin-top:20px;margin-bottom:12px;font-size:17px">Top Trending Posts</h4>
+    <div class="rednote-grid">
+      ${topNotes.map((n, i) => {
+        const popularityScore = (n.likes || 0) * 2 + (n.comments || 0);
+        return `<div class="rednote-card">
+          <div class="rednote-rank">#${i + 1}</div>
+          <div class="rednote-card-body">
+            <div class="rednote-card-title" title="${n.title}">${n.title.length > 40 ? n.title.substring(0, 40) + '...' : n.title}</div>
+            <div class="rednote-card-meta">
+              <span>👤 ${n.author || 'Unknown'}</span>
+              <span>❤️ ${n.likes || 0}</span>
+              <span>💬 ${n.comments || 0}</span>
+              <span>🔥 ${popularityScore}</span>
+            </div>
+            ${n.searchedPlace ? `<div class="rednote-place-tag">📍 ${n.searchedPlace}</div>` : ''}
+            ${n.url ? `<a href="${n.url}" target="_blank" class="rednote-link">View on Xiaohongshu →</a>` : ''}
+          </div>
+        </div>`;
+      }).join("")}
+    </div>`;
+
+  targetEl.insertAdjacentElement("afterend", container);
+}
+
+function renderBudgetSummary() {
+  const container = document.getElementById("budgetSection");
+  if (!budgetSummary || isNaN(budgetSummary.grandTotal)) {
+    container.innerHTML = "";
+    return;
+  }
+
+  const curr = displayCurrency;
+  const total = convertCurrency(budgetSummary.grandTotal, curr);
+  const transport = convertCurrency(budgetSummary.transport, curr);
+  const food = convertCurrency(budgetSummary.food, curr);
+  const attractions = convertCurrency(budgetSummary.attractions, curr);
+  const accommodation = convertCurrency(budgetSummary.hotel, curr);
+
+  container.innerHTML = `
+    <h3>Budget Summary</h3>
+    <div style="text-align:center;margin-bottom:var(--spacing-md)">
+      <div class="currency-toggle">
+        <button class="${curr === 'HKD' ? 'active' : ''}" onclick="switchCurrency('HKD')">HKD</button>
+        <button class="${curr === 'USD' ? 'active' : ''}" onclick="switchCurrency('USD')">USD</button>
+      </div>
+    </div>
+    <div class="budget-grid">
+      <div class="budget-card">
+        <div class="card-icon">✈️</div>
+        <div class="card-label">Transport</div>
+        <div class="card-amount">${curr} ${transport.toLocaleString()}</div>
+        <div style="margin-top:4px">
+          <span class="cost-source-tag tag-${budgetSummary.sourceLabels.flights === 'confirmed' ? 'confirmed' : 'estimate'}">${budgetSummary.sourceLabels.flights === 'confirmed' ? 'Confirmed' : 'Estimate'}</span>
+        </div>
+        <a href="https://www.trip.com/flights/search?departCity=HKG&arriveCity=${IATA_MAP[tripConfig.destination.name] || 'NRT'}&departDate=${tripConfig.startDate}&returnDate=${tripConfig.endDate}&cabinClass=economy&adult=1" target="_blank" class="btn-trip">Book on Trip.com</a>
+      </div>
+      <div class="budget-card">
+        <div class="card-icon">🍽️</div>
+        <div class="card-label">Food</div>
+        <div class="card-amount">${curr} ${food.toLocaleString()}</div>
+        <div style="font-size:12px;color:var(--ink-muted-48);margin-top:4px">~AI Estimate</div>
+      </div>
+      <div class="budget-card">
+        <div class="card-icon">🎫</div>
+        <div class="card-label">Attractions</div>
+        <div class="card-amount">${curr} ${attractions.toLocaleString()}</div>
+        <div style="font-size:12px;color:var(--ink-muted-48);margin-top:4px">Itinerary total</div>
+      </div>
+      <div class="budget-card">
+        <div class="card-icon">🏨</div>
+        <div class="card-label">Accommodation</div>
+        <div class="card-amount">${curr} ${accommodation.toLocaleString()}</div>
+        <div style="margin-top:4px">
+          <span class="cost-source-tag tag-${budgetSummary.sourceLabels.hotel === 'confirmed' ? 'confirmed' : 'estimate'}">${budgetSummary.sourceLabels.hotel === 'confirmed' ? 'Confirmed' : 'Estimate'}</span>
+        </div>
+        <a href="https://www.trip.com/hotels/list?city=${encodeURIComponent(tripConfig.destination.name)}&startDate=${tripConfig.startDate}&endDate=${tripConfig.endDate}&curr=HKD" target="_blank" class="btn-trip">Book on Trip.com</a>
+      </div>
+    </div>
+    <div class="budget-total">
+      TOTAL ESTIMATED COST: ${curr} ${total.toLocaleString()}
+    </div>
+    ${budgetSummary.overBudget ? `
+    <div class="budget-warning">
+      Estimated spend exceeds your budget by ${curr} ${convertCurrency(budgetSummary.overBudgetAmountHKD, curr).toLocaleString()}
+    </div>` : ''}
+    <div style="display:flex;justify-content:space-between;margin-top:var(--spacing-md);font-size:14px;color:var(--ink-muted-48);flex-wrap:wrap;gap:var(--spacing-sm)">
+      <span>Section 1 (Fixed): ${curr} ${convertCurrency(budgetSummary.section1Total, curr).toLocaleString()}</span>
+      <span>Section 2 (Itinerary + Food + Transport): ${curr} ${convertCurrency(budgetSummary.section2Total, curr).toLocaleString()}</span>
+    </div>
+  `;
+}
+
+function switchCurrency(curr) {
+  displayCurrency = curr;
+  document.getElementById("currLabel1").textContent = curr;
+  document.getElementById("currLabel2").textContent = curr;
+  document.getElementById("currLabel3").textContent = curr;
+  renderBudgetSummary();
+  renderTimeline();
+}
+
+// ===== ACTIONS =====
+function regenerateTrip() {
+  document.getElementById("resultsPage").classList.remove("active");
+  document.getElementById("mainContent").classList.remove("hidden");
+  document.getElementById("fixedCostsSection").classList.add("hidden");
+  currentStep = 4;
+  goToStep(4, true);
+  window.scrollTo(0, 0);
+}
+
+function newTrip() {
+  itineraryData = null;
+  budgetSummary = null;
+  eventsData = [];
+  userKnownCosts = { flights: null, hotel: null, other: null };
+  selectedDestination = null;
+  selectedInterests = [];
+  selectedIntensity = null;
+  tripConfig = null;
+  displayCurrency = "HKD";
+  mcpData = { weather: null, rednoteNotes: [], rednoteActivitySuggestions: [] };
+
+  document.getElementById("startDate").value = "";
+  document.getElementById("endDate").value = "";
+  document.getElementById("destSearch").value = "";
+  document.getElementById("travelers").value = "1";
+  document.getElementById("dietary").value = "none";
+  document.getElementById("budgetTier").value = "comfort";
+  document.getElementById("fixedFlights").value = "";
+  document.getElementById("fixedHotel").value = "";
+  document.getElementById("fixedOther").value = "";
+  document.getElementById("resultsPage").classList.remove("active");
+  document.getElementById("mainContent").classList.remove("hidden");
+  document.getElementById("fixedCostsSection").classList.add("hidden");
+  document.getElementById("durationDisplay").classList.add("hidden");
+  document.getElementById("selectedDest").classList.add("hidden");
+
+  renderDestGrid();
+  renderInterestTags();
+  updateIntensityCards();
+  sessionStorage.removeItem("blitztrip_draft");
+  currentStep = 1;
+  goToStep(1, true);
+  window.scrollTo(0, 0);
+}
+
+// ===== SCROLL SPY FOR DAY TABS =====
+let scrollSpyTimeout;
+window.addEventListener("scroll", () => {
+  if (scrollSpyTimeout) clearTimeout(scrollSpyTimeout);
+  scrollSpyTimeout = setTimeout(() => {
+    if (!itineraryData || !itineraryData.days) return;
+    const tabs = document.querySelectorAll(".day-tab");
+    if (tabs.length === 0) return;
+    let activeIdx = 0;
+    itineraryData.days.forEach((_, i) => {
+      const el = document.getElementById(`daySection${i}`);
+      if (el) {
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= 200) activeIdx = i;
+      }
+    });
+    tabs.forEach((t, i) => t.classList.toggle("active", i === activeIdx));
+  }, 100);
+});
+
+// ===== INIT =====
+initApp();
+</script>
+
+</body>
+</html>
